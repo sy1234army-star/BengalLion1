@@ -1,4 +1,4 @@
-name: Auto Extract and Build
+name: Build APK Direct
 
 on:
   push:
@@ -6,19 +6,43 @@ on:
   workflow_dispatch:
 
 jobs:
-  extract:
+  build:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      workflows: write
     steps:
-      - uses: actions/checkout@v4
-      - name: Extract ZIP and Push Files
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract ZIP file
         run: |
           unzip -o SH_Secure_Messenger_APK_Project.zip
-          rm SH_Secure_Messenger_APK_Project.zip
-          git config user.name "github-actions"
-          git config user.email "github-actions@github.com"
-          git add -A
-          git commit -m "Extract project files"
-          git push
+          chmod +x scripts/patch-android.sh || true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Install dependencies and Add Android
+        run: |
+          npm install
+          npx cap add android || true
+          bash scripts/patch-android.sh || true
+          npx cap sync android
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SH-Secure-Messenger-APK
+          path: android/app/build/outputs/apk/debug/*.apk
