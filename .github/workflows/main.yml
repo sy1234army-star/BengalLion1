@@ -1,0 +1,24 @@
+name: Auto Extract and Build
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      workflows: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract ZIP and Push Files
+        run: |
+          unzip -o SH_Secure_Messenger_APK_Project.zip
+          rm SH_Secure_Messenger_APK_Project.zip
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add -A
+          git commit -m "Extract project files"
+          git push
